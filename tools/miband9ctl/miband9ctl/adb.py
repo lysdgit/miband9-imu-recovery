@@ -84,7 +84,7 @@ def build_hfimu_broadcast_cmd(
 
 
 def run(cmd: List[str], timeout: int = 30) -> Completed:
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    proc = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
     return Completed(cmd, proc.returncode, proc.stdout, proc.stderr)
 
 

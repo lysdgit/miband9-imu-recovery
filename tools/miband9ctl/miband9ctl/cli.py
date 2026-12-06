@@ -330,7 +330,7 @@ def cmd_build(args) -> Result:
     cmd = ["./gradlew", "--no-daemon", ":app:assembleMainlineHfimucli"]
     env = os.environ.copy()
     env.setdefault("JAVA_HOME", "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
-    proc = subprocess.run(cmd, cwd=repo_root, env=env, capture_output=True, text=True, timeout=args.timeout)
+    proc = subprocess.run(cmd, cwd=repo_root, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=args.timeout)
     apk = repo_root / DEFAULT_APK
     return Result(
         ok=proc.returncode == 0 and apk.exists(),
@@ -762,6 +762,12 @@ def parse_sport_xms_probe_log(log_text: str) -> dict:
             ):
                 if field in candidate:
                     packet[field] = parse_float_token(candidate.get(field), 0.0)
+            for field in (
+                "accel_t_values", "accel_x_values", "accel_y_values", "accel_z_values",
+                "gyro_t_values", "gyro_x_values", "gyro_y_values", "gyro_z_values",
+            ):
+                if field in candidate:
+                    packet[field] = candidate.get(field)
             packets.append(packet)
         elif message in {"probe_complete", "probe_failed"}:
             terminal = candidate

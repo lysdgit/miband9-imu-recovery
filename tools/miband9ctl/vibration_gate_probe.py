@@ -147,6 +147,8 @@ def run_find_band(args: argparse.Namespace, *, label: str, duration_ms: int) -> 
         cmd,
         cwd=args.miband9ctl_dir,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         capture_output=True,
         timeout=max(args.timeout, duration_ms // 1000 + 15),
     )

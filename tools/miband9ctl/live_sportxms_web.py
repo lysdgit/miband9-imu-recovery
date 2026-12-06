@@ -12,6 +12,7 @@ import json
 import math
 import os
 import queue
+import shutil
 import socket
 import subprocess
 import threading
@@ -143,15 +144,33 @@ class SharedState:
             }
 
 
+def _resolve_adb() -> str:
+    """Locate the adb executable: PATH first, then common install locations."""
+    found = shutil.which("adb")
+    if found:
+        return found
+    candidates = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"),
+        os.path.expandvars(r"%USERPROFILE%\Downloads\platform-tools-latest-windows\platform-tools\adb.exe"),
+    ]
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return "adb"
+
+
+ADB = _resolve_adb()
+
+
 def adb_prefix(serial: Optional[str]) -> list[str]:
-    cmd = ["adb"]
+    cmd = [ADB]
     if serial:
         cmd += ["-s", serial]
     return cmd
 
 
 def run(cmd: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)
+    return subprocess.run(cmd, text=True, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
 
 
 def component_for_package(package: str) -> str:
@@ -170,6 +189,8 @@ def start_logcat(serial: Optional[str]) -> subprocess.Popen[str]:
     return subprocess.Popen(
         adb_prefix(serial) + ["logcat", "-v", "brief", *LOG_FILTERS],
         text=True,
+        encoding="utf-8",
+        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         bufsize=1,
@@ -418,7 +439,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--duration-ms", type=int, default=600000)
     parser.add_argument("--sport-type", type=int, default=812)
     parser.add_argument("--did", default="")
-    parser.add_argument("--start", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--start", dest="start", action="store_true", default=True)
+    parser.add_argument("--no-start", dest="start", action="store_false")
     parser.add_argument("--adb-timeout", type=int, default=30)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)

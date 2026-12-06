@@ -198,8 +198,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     input_path = Path(args.input)
-    with input_path.open(encoding="utf-8") as fh:
-        data = json.load(fh)
+    raw = input_path.read_bytes()
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = raw.decode("utf-16")  # PowerShell ">" redirection writes UTF-16
+    elif raw.startswith(b"\xef\xbb\xbf"):
+        text = raw.decode("utf-8-sig")
+    else:
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            text = raw.decode("gbk", errors="replace")  # Python 3.8 stdout redirected as cp936
+    data = json.loads(text)
     calibration = build_calibration(data, name=args.name, source=str(input_path))
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
