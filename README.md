@@ -72,6 +72,11 @@ python imu_static_calibration.py probe.json -o calibration.json
 # 6. 段级手势识别
 python motion_gesture_probe.py probe.json --calibration calibration.json
 
+# 6b. 手势教学（录入手势 → 模板 → 分类）：采集时按顺序做
+#     静置 → 左转 → 右转 → 上晃 → 下晃（每个动作之间停 1 秒）
+python gesture_teach.py record gestures.json        # 交互式给每段打标签
+python gesture_teach.py classify gestures.json --templates gesture_templates.json
+
 # 7. 轨迹显示
 python trajectory_display.py --input probe.json          # 离线 PNG + GIF
 python live_trajectory_matplotlib.py                     # 实时窗口（两阶段）
@@ -96,6 +101,7 @@ python live_mouse.py --dry-run                          # 只打印位移不移�
 | `live_trajectory_matplotlib.py` | **matplotlib 实时轨迹窗口**：两阶段（先静置校准再积分），推荐 |
 | `live_mouse.py` | **无线空气鼠标**（只移不点）：陀螺 yaw/pitch 相对积分 → 光标位移；按住右 Ctrl 归零、Esc 退出 |
 | `motion_gesture_probe.py` | **段级手势识别**：采集 JSON → static/lift/flick_left/right/up/down/forward/back/rotation_x/y/z 事件序列 |
+| `gesture_teach.py` | **手势教学**：`record` 交互式标注手势段（static/左右旋转/上下晃动）→ 生成模板；`classify` 用模板分类新采集 |
 | `imu_static_calibration.py` | **静态校准**：静置采集 → 陀螺零偏/重力矢量/门限 JSON |
 | `vibration_gate_probe.py` | **震动门标定实验**：静止→find-band 震动→静止，标定"震动期间冻结姿态"门限 |
 | `tests/` | 单元测试（test_cli、test_adb 等） |
