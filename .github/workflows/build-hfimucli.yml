@@ -1,11 +1,9 @@
 
 name: Build Mi Band 9 HFIMUCLI
 
+# 手动触发：push 不自动编译，需要时在 GitHub Actions 页面点 "Run workflow"
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
