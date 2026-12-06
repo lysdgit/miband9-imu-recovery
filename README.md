@@ -77,6 +77,11 @@ python trajectory_display.py --input probe.json          # 离线 PNG + GIF
 python live_trajectory_matplotlib.py                     # 实时窗口（两阶段）
 python live_sportxms_web.py                             # 手环模型仪表盘（8765 端口）
 python live_trajectory_web.py                            # 实时轨迹网页（8766 端口）
+
+# 8. 无线空气鼠标（只移不点）：启动后先静置几秒等提示变为 air mouse active，
+#    然后转腕移动光标；按住右 Ctrl 归零，Esc 退出
+python live_mouse.py
+python live_mouse.py --dry-run                          # 只打印位移不移动光标（调试）
 ```
 
 ## 三、tools/ 目录工具清单
@@ -89,6 +94,7 @@ python live_trajectory_web.py                            # 实时轨迹网页（
 | `live_sportxms_web.py` | **浏览器仪表盘**（端口 8765）：手环 3D 模型 + accel/gyro 曲线 + 手势识别 |
 | `live_trajectory_web.py` | **浏览器实时轨迹**（端口 8766）：浏览器端双积分画轨迹 |
 | `live_trajectory_matplotlib.py` | **matplotlib 实时轨迹窗口**：两阶段（先静置校准再积分），推荐 |
+| `live_mouse.py` | **无线空气鼠标**（只移不点）：陀螺 yaw/pitch 相对积分 → 光标位移；按住右 Ctrl 归零、Esc 退出 |
 | `motion_gesture_probe.py` | **段级手势识别**：采集 JSON → static/lift/flick_left/right/up/down/forward/back/rotation_x/y/z 事件序列 |
 | `imu_static_calibration.py` | **静态校准**：静置采集 → 陀螺零偏/重力矢量/门限 JSON |
 | `vibration_gate_probe.py` | **震动门标定实验**：静止→find-band 震动→静止，标定"震动期间冻结姿态"门限 |
@@ -120,6 +126,7 @@ B站教程 `imu_main.m`（ICM45686 + MATLAB）的 Python 移植：读 ICM45686 �
 ## 四、已知限制（使用前必读）
 
 - 纯双积分无修正，位置漂移快（1mg 零偏约 10 秒漂 0.5 米）——轨迹适合看运动形状，不适合当测量仪；实时轨迹版需**先静置等标题变为 integrating 再甩腕**
+- 空气鼠标（`live_mouse.py`）的 yaw/pitch 是相对积分，长时间使用会漂——**按住右 Ctrl 归零**即可；启动时需先静置几秒完成零偏锁定
 - yaw 是陀螺相对积分，**无磁力计**，不是绝对指南针
 - 手势识别阈值（`--flick-thr` / `--rot-thr`）需按个人佩戴习惯微调
 - 每次采集前确保 Mi Fitness 在运行且手环是它的当前设备（agent 走 Mi Fitness 的 binder 通道）
