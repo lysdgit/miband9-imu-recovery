@@ -31,6 +31,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -155,7 +156,11 @@ public class HfImuCliService extends Service {
         final String requestId = intent == null ? null : intent.getStringExtra(HfImuCliContract.EXTRA_REQUEST_ID);
         final String nonce = intent == null ? null : intent.getStringExtra(HfImuCliContract.EXTRA_NONCE);
         final String command = intent == null ? null : intent.getStringExtra(HfImuCliContract.EXTRA_COMMAND);
-        startForeground(NOTIFICATION_ID, buildNotification());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification());
+        }
         logState("started", requestId, nonce);
         if (HfImuCliContract.COMMAND_SCAN.equals(command)) {
             startScan(intent, requestId, nonce);

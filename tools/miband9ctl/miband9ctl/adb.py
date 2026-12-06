@@ -1,3 +1,5 @@
+import os
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass
@@ -7,6 +9,24 @@ from typing import List, Mapping, Optional
 DEFAULT_PACKAGE = "nodomain.freeyourgadget.gadgetbridge.hfimucli"
 DEFAULT_ACTION_SUFFIX = ".CLI"
 HFIMU_RECEIVER_CLASS = "nodomain.freeyourgadget.gadgetbridge.externalevents.hfimu.HfImuCliReceiver"
+
+
+def _resolve_adb() -> str:
+    """Locate the adb executable: PATH first, then common install locations."""
+    found = shutil.which("adb")
+    if found:
+        return found
+    candidates = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"),
+        os.path.expandvars(r"%USERPROFILE%\Downloads\platform-tools-latest-windows\platform-tools\adb.exe"),
+    ]
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return "adb"
+
+
+ADB = _resolve_adb()
 
 
 @dataclass
@@ -26,7 +46,7 @@ def hfimu_component_for_package(package: str) -> str:
 
 
 def adb_prefix(serial: Optional[str] = None) -> List[str]:
-    cmd = ["adb"]
+    cmd = [ADB]
     if serial:
         cmd += ["-s", serial]
     return cmd
@@ -69,7 +89,7 @@ def run(cmd: List[str], timeout: int = 30) -> Completed:
 
 
 def adb_devices() -> Completed:
-    return run(["adb", "devices", "-l"], timeout=15)
+    return run([ADB, "devices", "-l"], timeout=15)
 
 
 def adb_shell(serial: Optional[str], *args: str, timeout: int = 30) -> Completed:
