@@ -49,7 +49,9 @@ QUIET_GATE = 0.08       # rad/s gyro RMS to accept the startup calibration windo
 CALIB_WINDOW = 100      # samples for bias lock (1 s @100Hz)
 CALIB_MIN_SAMPLES = 150
 FRAME_MS = 20           # cursor update interval
-MAX_SPEED_PX = 900      # px/s clamp (prevents jumps)
+MAX_SPEED_PX = 1500     # px/s clamp (prevents jumps)
+MIN_SENS = 200.0       # px/rad base sensitivity
+ACCEL_EXP = 1.6        # exponent for speed-proportional amplification
 
 
 class User32(ctypes.Structure):
@@ -133,8 +135,9 @@ class AirMouse:
             if abs(raw_y) > dead:
                 self.pitch += raw_y * dt
             self.t_prev = s.get("t")
-        dx = self.yaw * self.args.sensitivity
-        dy = self.pitch * self.args.sensitivity
+        # mild acceleration: bigger rotations move proportionally faster
+        dx = self.yaw * self.args.sensitivity * (1.0 + 2.0 * abs(self.yaw))
+        dy = self.pitch * self.args.sensitivity * (1.0 + 2.0 * abs(self.pitch))
         if self.args.invert_x:
             dx = -dx
         if self.args.invert_y:
@@ -155,8 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--start", dest="start", action="store_true", default=True)
     parser.add_argument("--no-start", dest="start", action="store_false")
     parser.add_argument("--adb-timeout", type=int, default=30)
-    parser.add_argument("--sensitivity", type=float, default=350.0,
-                        help="pixels per radian of wrist rotation")
+    parser.add_argument("--sensitivity", type=float, default=600.0,
+                        help="pixels per radian of wrist rotation (before acceleration)")
     parser.add_argument("--deadzone", type=float, default=0.03,
                         help="rad/s below which rotation is ignored")
     parser.add_argument("--invert-x", action="store_true")
