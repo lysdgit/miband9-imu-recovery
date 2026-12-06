@@ -45,9 +45,10 @@ from live_sportxms_web import (  # reuse the proven stream machinery
     start_logcat,
 )
 
-QUIET_GATE = 0.08       # rad/s gyro RMS to accept the startup calibration window
+QUIET_GATE = 0.15       # rad/s gyro RMS to accept the startup calibration window
 CALIB_WINDOW = 100      # samples for bias lock (1 s @100Hz)
 CALIB_MIN_SAMPLES = 150
+CALIB_TIMEOUT_S = 8.0    # give up on perfect stillness after this, use best window
 FRAME_MS = 20           # cursor update interval
 MAX_SPEED_PX = 1500     # px/s clamp (prevents jumps)
 MIN_SENS = 200.0       # px/rad base sensitivity
@@ -85,6 +86,7 @@ class AirMouse:
         self.pitch = 0.0
         self.t_prev: Optional[float] = None
         self.samples: list[dict[str, Any]] = []
+        self.calib_start: Optional[float] = None
         self.status = "CALIBRATING — keep the band still…"
 
     def add_samples(self, samples: list[dict[str, Any]]) -> None:
@@ -94,11 +96,14 @@ class AirMouse:
                 self.buf.append([s.get("t", 0.0), s["gx"], s["gy"], s["gz"]])
                 if len(self.buf) > CALIB_MIN_SAMPLES + CALIB_WINDOW:
                     self.buf = self.buf[-CALIB_MIN_SAMPLES:]
-            self._try_calibrate()
+            if self.calib_start is None:
+                self.calib_start = time.monotonic()
+            waited = time.monotonic() - self.calib_start
+            self._try_calibrate(force=waited > CALIB_TIMEOUT_S)
             return
         self.samples = samples[-8:]
 
-    def _try_calibrate(self) -> None:
+    def _try_calibrate(self, force: bool = False) -> None:
         if len(self.buf) < CALIB_MIN_SAMPLES:
             return
         best_score, best_start = float("inf"), 0
@@ -107,7 +112,7 @@ class AirMouse:
             score = sum(math.sqrt(w[1] ** 2 + w[2] ** 2 + w[3] ** 2) for w in window) / len(window)
             if score < best_score:
                 best_score, best_start = score, start
-        if best_score > QUIET_GATE:
+        if best_score > QUIET_GATE and not force:
             self.status = (f"CALIBRATING — still moving (best {best_score:.3f} rad/s, "
                           f"need < {QUIET_GATE})…")
             return
@@ -116,7 +121,11 @@ class AirMouse:
                              sum(w[2] for w in window) / len(window),
                              sum(w[3] for w in window) / len(window)])
         self.inited = True
-        self.status = "air mouse active — rotate wrist to move cursor (Right Ctrl = recenter, Esc = quit)"
+        if force:
+            self.status = ("air mouse active (bias locked from best window, still noisy) — "
+                          "rotate wrist to move cursor (Right Ctrl = recenter, Esc = quit)")
+        else:
+            self.status = "air mouse active — rotate wrist to move cursor (Right Ctrl = recenter, Esc = quit)"
 
     def frame(self) -> tuple[float, float]:
         """Consume queued samples; return (dx_px, dy_px) for this frame."""
@@ -207,6 +216,8 @@ def main(argv: Optional[list[str]] = None) -> int:
           f"deadzone {args.deadzone} rad/s", flush=True)
 
     try:
+        last_status = None
+        last_print = time.monotonic()
         while not state.complete:
             with lock:
                 new = packets[:]
@@ -215,6 +226,12 @@ def main(argv: Optional[list[str]] = None) -> int:
                 mouse.add_samples(build_samples(new[0]))
                 for payload in new[1:]:
                     mouse.add_samples(build_samples(payload))
+            if mouse.status != last_status:
+                print(mouse.status, flush=True)
+                last_status = mouse.status
+            elif time.monotonic() - last_print > 3.0:
+                print(f"… {mouse.status.split('—')[0].strip()}", flush=True)
+                last_print = time.monotonic()
             if vk_down(0x1B):  # Esc
                 print("quit")
                 break
