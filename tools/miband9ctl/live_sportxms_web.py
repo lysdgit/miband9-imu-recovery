@@ -151,7 +151,7 @@ def adb_prefix(serial: Optional[str]) -> list[str]:
 
 
 def run(cmd: list[str], timeout: int = 30) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, text=True, capture_output=True, timeout=timeout)
+    return subprocess.run(cmd, text=True, capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
 
 
 def component_for_package(package: str) -> str:
@@ -170,6 +170,8 @@ def start_logcat(serial: Optional[str]) -> subprocess.Popen[str]:
     return subprocess.Popen(
         adb_prefix(serial) + ["logcat", "-v", "brief", *LOG_FILTERS],
         text=True,
+        encoding="utf-8",
+        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         bufsize=1,

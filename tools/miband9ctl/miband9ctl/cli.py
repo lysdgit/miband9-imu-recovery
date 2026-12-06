@@ -330,7 +330,7 @@ def cmd_build(args) -> Result:
     cmd = ["./gradlew", "--no-daemon", ":app:assembleMainlineHfimucli"]
     env = os.environ.copy()
     env.setdefault("JAVA_HOME", "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
-    proc = subprocess.run(cmd, cwd=repo_root, env=env, capture_output=True, text=True, timeout=args.timeout)
+    proc = subprocess.run(cmd, cwd=repo_root, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=args.timeout)
     apk = repo_root / DEFAULT_APK
     return Result(
         ok=proc.returncode == 0 and apk.exists(),
